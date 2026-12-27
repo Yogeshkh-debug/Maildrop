@@ -128,6 +128,9 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
     private val _qrAddress = MutableStateFlow<String?>(null)
     val qrAddress: StateFlow<String?> = _qrAddress.asStateFlow()
 
+    private val _openSupportPageTrigger = MutableStateFlow(0)
+    val openSupportPageTrigger: StateFlow<Int> = _openSupportPageTrigger.asStateFlow()
+
     private val _toastEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val toastEvents: SharedFlow<String> = _toastEvents.asSharedFlow()
 
@@ -301,14 +304,29 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
      * is clicked so plaintext UPI data is never held in static UI trees or logs.
      */
     fun decodeUpiIdOnDonate(): String {
-        val raw = BuildConfig.DEVELOPER_UPI_ID_B64.trim()
-        if (raw.contains('@') && !raw.contains(' ')) {
-            return raw
+        val raw = BuildConfig.DEVELOPER_UPI_ID_B64.trim().trim('"', '\'')
+        if (raw.contains('@') && !raw.contains('\n')) {
+            return raw.replace(" ", "")
         }
         val decoded = runCatching {
             String(Base64.decode(raw, Base64.DEFAULT), Charsets.UTF_8).trim()
+        }.getOrNull() ?: runCatching {
+            String(Base64.decode(raw, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8).trim()
         }.getOrNull()
         return if (!decoded.isNullOrBlank()) decoded else "[PASTE_YOUR_UPI_ID_HERE]"
+    }
+
+    fun markSupportPromptShown() {
+        viewModelScope.launch {
+            preferencesRepo.setSupportPromptShown(true)
+        }
+    }
+
+    fun triggerOpenSupportPage() {
+        viewModelScope.launch {
+            preferencesRepo.setSupportPromptShown(true)
+            _openSupportPageTrigger.value += 1
+        }
     }
 
     fun copyUpiId(upiId: String) {

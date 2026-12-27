@@ -25,6 +25,7 @@ data class AppPreferences(
     val defaultExpiryHours: Int = 24,
     val savedBaseGmail: String = "",
     val hasCompletedOnboarding: Boolean = false,
+    val hasShownSupportPrompt: Boolean = false,
     val customApiBaseUrl: String = "",
     val customApiKey: String = ""
 ) {
@@ -51,6 +52,7 @@ class PreferencesRepository(private val context: Context) {
         val DEFAULT_EXPIRY_HOURS = intPreferencesKey("default_expiry_hours")
         val BASE_GMAIL = stringPreferencesKey("saved_base_gmail")
         val ONBOARDING_DONE = booleanPreferencesKey("has_completed_onboarding_v5")
+        val SUPPORT_PROMPT_SHOWN = booleanPreferencesKey("has_shown_support_prompt_v1")
         val CUSTOM_API_BASE_URL = stringPreferencesKey("custom_api_base_url")
         val CUSTOM_API_KEY = stringPreferencesKey("custom_api_key")
     }
@@ -67,6 +69,7 @@ class PreferencesRepository(private val context: Context) {
             defaultExpiryHours = prefs[Keys.DEFAULT_EXPIRY_HOURS] ?: 24,
             savedBaseGmail = prefs[Keys.BASE_GMAIL] ?: "",
             hasCompletedOnboarding = prefs[Keys.ONBOARDING_DONE] ?: false,
+            hasShownSupportPrompt = prefs[Keys.SUPPORT_PROMPT_SHOWN] ?: false,
             customApiBaseUrl = prefs[Keys.CUSTOM_API_BASE_URL] ?: "",
             customApiKey = prefs[Keys.CUSTOM_API_KEY] ?: ""
         )
@@ -100,6 +103,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.maildropDataStore.edit { it[Keys.ONBOARDING_DONE] = completed }
+    }
+
+    suspend fun setSupportPromptShown(shown: Boolean) {
+        context.maildropDataStore.edit { it[Keys.SUPPORT_PROMPT_SHOWN] = shown }
     }
 
     suspend fun setCustomApiConfig(baseUrl: String, apiKey: String) {

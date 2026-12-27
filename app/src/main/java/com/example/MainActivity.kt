@@ -13,16 +13,21 @@ import androidx.activity.viewModels
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.BookmarkBorder
@@ -32,8 +37,12 @@ import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.VolunteerActivism
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -42,7 +51,9 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -51,10 +62,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -83,6 +97,7 @@ import com.example.ui.screens.SplashScreen
 import com.example.ui.state.MaildropViewModel
 import com.example.ui.theme.MaildropTheme
 import com.example.ui.theme.MaildropThemeExtras
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 private const val ROUTE_INBOX = "inbox"
@@ -183,9 +198,19 @@ private fun MaildropRoot(
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val availableDomains by viewModel.availableDomains.collectAsStateWithLifecycle()
     val qrAddress by viewModel.qrAddress.collectAsStateWithLifecycle()
+    val prefsLoaded by viewModel.preferencesLoaded.collectAsStateWithLifecycle()
+    val openSupportPageTrigger by viewModel.openSupportPageTrigger.collectAsStateWithLifecycle()
 
     var hasPromptedNotif by remember { mutableStateOf(false) }
     var showCreateSheet by remember { mutableStateOf(false) }
+    var showSupportPopup by remember { mutableStateOf(false) }
+
+    LaunchedEffect(prefsLoaded, prefs.hasShownSupportPrompt) {
+        if (prefsLoaded && !prefs.hasShownSupportPrompt) {
+            delay(850L)
+            showSupportPopup = true
+        }
+    }
     val notifLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -409,7 +434,8 @@ private fun MaildropRoot(
                                 onReplayOnboarding = { viewModel.replayOnboarding() },
                                 onDecodeUpiId = { viewModel.decodeUpiIdOnDonate() },
                                 onCopyUpiId = { upi -> viewModel.copyUpiId(upi) },
-                                onSlideToPay = { upi, amount -> viewModel.openUpiAppChooser(upi, amount) }
+                                onSlideToPay = { upi, amount -> viewModel.openUpiAppChooser(upi, amount) },
+                                openSupportPageTrigger = openSupportPageTrigger
                             )
                         }
 
@@ -475,6 +501,89 @@ private fun MaildropRoot(
                         hasPromptedNotif = true
                         notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
+                }
+            }
+        )
+    }
+
+    if (showSupportPopup) {
+        AlertDialog(
+            onDismissRequest = {
+                showSupportPopup = false
+                viewModel.markSupportPromptShown()
+            },
+            icon = {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.VolunteerActivism,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.background,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            },
+            title = {
+                Text(
+                    text = "Donate & Support Developer",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    textAlign = TextAlign.Center
+                )
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Enjoying Maildrop? Support the developer with a quick UPI tip to help keep free temporary email servers & updates running.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaildropThemeExtras.colors.mutedText,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSupportPopup = false
+                        viewModel.triggerOpenSupportPage()
+                        navController.navigate(ROUTE_SETTINGS) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.onBackground,
+                        contentColor = MaterialTheme.colorScheme.background
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("support_popup_go_to_payout")
+                ) {
+                    Text("Go to Payout Page")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showSupportPopup = false
+                        viewModel.markSupportPromptShown()
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("support_popup_dismiss")
+                ) {
+                    Text("Maybe Later")
                 }
             }
         )

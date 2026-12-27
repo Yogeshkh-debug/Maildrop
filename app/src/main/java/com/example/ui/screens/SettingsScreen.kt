@@ -42,6 +42,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -101,10 +102,16 @@ fun SettingsScreen(
     onDecodeUpiId: () -> String,
     onCopyUpiId: (String) -> Unit,
     onSlideToPay: (decodedUpi: String, amountInr: Double?) -> Boolean,
+    openSupportPageTrigger: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var activePanel by remember { mutableStateOf<SettingsPanel?>(null) }
+    LaunchedEffect(openSupportPageTrigger) {
+        if (openSupportPageTrigger > 0) {
+            activePanel = SettingsPanel.SUPPORT
+        }
+    }
     var showClearCacheDialog by remember { mutableStateOf(false) }
     var showWipeAllDialog by remember { mutableStateOf(false) }
     var noUpiAppDialogUpi by remember { mutableStateOf<String?>(null) }
