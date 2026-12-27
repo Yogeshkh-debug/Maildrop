@@ -226,7 +226,10 @@ private fun MaildropRoot(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> viewModel.startForegroundPolling()
+                Lifecycle.Event.ON_RESUME -> {
+                    viewModel.startForegroundPolling()
+                    viewModel.checkForAppUpdateOnResume()
+                }
                 Lifecycle.Event.ON_PAUSE -> viewModel.stopForegroundPolling()
                 else -> Unit
             }

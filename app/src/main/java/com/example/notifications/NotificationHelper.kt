@@ -19,7 +19,7 @@ import com.example.domain.AppUpdateInfo
 
 object NotificationHelper {
     const val CHANNEL_ID = "maildrop_incoming_mail"
-    const val CHANNEL_UPDATES_ID = "maildrop_app_updates"
+    const val CHANNEL_UPDATES_ID = "maildrop_app_updates_v2"
     const val EXTRA_MESSAGE_ID = "extra_message_id"
     const val EXTRA_OTP_CODE = "extra_otp_code"
     private const val UPDATE_NOTIFICATION_ID = 9001
@@ -112,18 +112,19 @@ object NotificationHelper {
             val channel = NotificationChannel(
                 CHANNEL_UPDATES_ID,
                 context.getString(R.string.notification_updates_channel_name),
-                NotificationManager.IMPORTANCE_DEFAULT
+                NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = context.getString(R.string.notification_updates_channel_desc)
+                enableVibration(true)
             }
             manager.createNotificationChannel(channel)
         }
     }
 
-    fun showUpdateAvailableNotification(context: Context, update: AppUpdateInfo) {
-        if (!hasNotificationPermission(context)) return
+    fun showUpdateAvailableNotification(context: Context, update: AppUpdateInfo): Boolean {
+        if (!hasNotificationPermission(context)) return false
         val safeUrl = update.releaseUrl.trim()
-        if (!safeUrl.startsWith(ALLOWED_RELEASE_PREFIX, ignoreCase = true)) return
+        if (!safeUrl.startsWith(ALLOWED_RELEASE_PREFIX, ignoreCase = true)) return false
 
         ensureUpdatesChannel(context)
 
@@ -142,13 +143,14 @@ object NotificationHelper {
             .setContentTitle("Maildrop Update Ready (${update.versionLabel})")
             .setContentText("Tap to download the latest APK release.")
             .setStyle(NotificationCompat.BigTextStyle().bigText(update.releaseNotes))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
 
-        runCatching {
+        return runCatching {
             NotificationManagerCompat.from(context).notify(UPDATE_NOTIFICATION_ID, notification)
-        }
+            true
+        }.getOrDefault(false)
     }
 }

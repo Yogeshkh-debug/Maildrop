@@ -108,4 +108,32 @@ class AppUpdateEvaluatorTest {
             result?.releaseUrl
         )
     }
+
+    @Test
+    fun sameVersionHigherCiBuildNumber_returnsUpdate() {
+        val release = GitHubReleaseDto(
+            tagName = "v1.1",
+            body = "Automated Android APK build for Maildrop v1.1 (build #18 • deadbee).",
+            htmlUrl = "https://github.com/Yogeshkh-debug/Maildrop/releases/tag/v1.1",
+            targetCommitish = "deadbee123456"
+        )
+        val newer = AppUpdateEvaluator.evaluate(
+            release = release,
+            currentVersion = "1.1",
+            currentCommitSha = "abc1234",
+            buildEpochSec = 0L,
+            currentBuildNumber = 17
+        )
+        assertNotNull(newer)
+        assertEquals("v1.1#18", newer?.updateKey)
+
+        val same = AppUpdateEvaluator.evaluate(
+            release = release,
+            currentVersion = "1.1",
+            currentCommitSha = "deadbee",
+            buildEpochSec = 0L,
+            currentBuildNumber = 18
+        )
+        assertNull(same)
+    }
 }

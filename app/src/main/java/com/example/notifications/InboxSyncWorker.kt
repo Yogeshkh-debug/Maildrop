@@ -46,8 +46,10 @@ class InboxSyncWorker(
 
         app.container.appUpdateRepository.checkForUpdate()
             .onSuccess { update ->
-                if (update != null && prefs.notifiedUpdateKey != update.updateKey) {
+                if (update != null &&
+                    prefs.notifiedUpdateKey != update.updateKey &&
                     NotificationHelper.showUpdateAvailableNotification(applicationContext, update)
+                ) {
                     app.container.preferencesRepository.setNotifiedUpdateKey(update.updateKey)
                 }
             }

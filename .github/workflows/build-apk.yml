@@ -91,7 +91,8 @@ jobs:
         run: |
           TAG="v${APP_VERSION}"
           SHORT_SHA="${GITHUB_SHA:0:7}"
-          NOTES="Automated Android APK build for Maildrop ${TAG} (build ${SHORT_SHA})."
+          BUILD_NUM="${GITHUB_RUN_NUMBER:-0}"
+          NOTES="Automated Android APK build for Maildrop ${TAG} (build #${BUILD_NUM} • ${SHORT_SHA})."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" \
               --target "${{ github.sha }}" \

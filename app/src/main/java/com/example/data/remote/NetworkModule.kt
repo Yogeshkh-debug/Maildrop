@@ -187,8 +187,9 @@ object NetworkModule {
             .readTimeout(12, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 val req = chain.request().newBuilder()
-                    .header("User-Agent", "MaildropAndroid/1.0")
+                    .header("User-Agent", "MaildropAndroid/1.1")
                     .header("Accept", "application/vnd.github+json")
+                    .header("Cache-Control", "no-cache")
                     .build()
                 chain.proceed(req)
             }

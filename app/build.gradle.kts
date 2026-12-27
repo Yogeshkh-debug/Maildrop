@@ -16,14 +16,16 @@ android {
     applicationId = "com.aistudio.maildrop.qwrxkp"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+    versionCode = if (ciRunNumber > 2) ciRunNumber else 2
+    versionName = "1.1"
 
     val ciCommitSha = (System.getenv("GITHUB_SHA") ?: "")
       .trim()
       .take(7)
       .replace("\"", "")
     val ciBuildEpoch = System.getenv("CI_BUILD_EPOCH")?.toLongOrNull() ?: 0L
+    buildConfigField("int", "CI_BUILD_NUMBER", "$ciRunNumber")
     buildConfigField("String", "BUILD_COMMIT_SHA", "\"$ciCommitSha\"")
     buildConfigField("long", "BUILD_EPOCH_SEC", "${ciBuildEpoch}L")
 

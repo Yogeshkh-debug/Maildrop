@@ -18,6 +18,7 @@ class MaildropApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         NotificationHelper.ensureChannel(this)
+        NotificationHelper.ensureUpdatesChannel(this)
         appScope.launch {
             val prefs = container.preferencesRepository.getSnapshot()
             if (prefs.backgroundAlertsEnabled) {

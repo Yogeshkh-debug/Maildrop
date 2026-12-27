@@ -366,18 +366,47 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private var lastUpdateCheckMillis = 0L
+
+    fun checkForAppUpdateOnResume() {
+        val now = System.currentTimeMillis()
+        if (now - lastUpdateCheckMillis >= 180_000L) {
+            checkForAppUpdate(manual = false)
+        }
+    }
+
     fun checkForAppUpdate(manual: Boolean = false) {
         if (_isCheckingUpdates.value) return
         viewModelScope.launch {
             _isCheckingUpdates.value = true
+            lastUpdateCheckMillis = System.currentTimeMillis()
             updateRepo.checkForUpdate()
                 .onSuccess { info ->
                     _availableUpdate.value = info
-                    if (info == null && manual) {
-                        _toastEvents.emit("You're on the latest version (v${BuildConfig.VERSION_NAME})")
-                    } else if (info != null && manual) {
-                        // Allow reopening the dialog even if previously dismissed when user manually checks
-                        preferencesRepo.setDismissedUpdateKey("")
+                    if (info == null) {
+                        if (manual) {
+                            _toastEvents.emit("You're on the latest version (v${BuildConfig.VERSION_NAME})")
+                        }
+                    } else {
+                        val prefsSnap = preferencesRepo.getSnapshot()
+                        if (manual) {
+                            // Allow reopening the dialog even if previously dismissed when user manually checks
+                            preferencesRepo.setDismissedUpdateKey("")
+                            _toastEvents.emit("Update available: ${info.versionLabel}")
+                        }
+                        if (prefsSnap.notifiedUpdateKey != info.updateKey || manual) {
+                            _islandAlert.value = IslandAlertEvent(
+                                id = System.nanoTime(),
+                                title = "Update ${info.versionLabel}",
+                                subtitle = "Tap to view release"
+                            )
+                        }
+                        if (prefsSnap.backgroundAlertsEnabled &&
+                            prefsSnap.notifiedUpdateKey != info.updateKey &&
+                            NotificationHelper.showUpdateAvailableNotification(app, info)
+                        ) {
+                            preferencesRepo.setNotifiedUpdateKey(info.updateKey)
+                        }
                     }
                 }
                 .onFailure {
