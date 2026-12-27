@@ -26,7 +26,8 @@ jobs:
 
       - name: Accept Android SDK licenses
         run: |
-          SDKMANAGER=$(command -v sdkmanager || find "$ANDROID_HOME" -name sdkmanager 2>/dev/null | head -n1)
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER=$(command -v sdkmanager || find "$SDK_DIR" -name sdkmanager 2>/dev/null | head -n1)
           if [ -n "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           fi
@@ -59,7 +60,7 @@ jobs:
       - name: Build Debug APK
         run: |
           chmod +x gradlew || true
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Prepare Release APK file
         run: |
@@ -72,11 +73,15 @@ jobs:
           path: Maildrop-v1.0.apk
 
       - name: Publish GitHub Release APK
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0
-          name: Maildrop v1.0
-          body: Automated Android APK build for Maildrop.
-          make_latest: true
-          fail_on_unmatched_files: true
-          files: Maildrop-v1.0.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0 >/dev/null 2>&1; then
+            gh release upload v1.0 Maildrop-v1.0.apk --clobber
+          else
+            gh release create v1.0 Maildrop-v1.0.apk \
+              --target "${{ github.sha }}" \
+              --title "Maildrop v1.0" \
+              --notes "Automated Android APK build for Maildrop." \
+              --latest
+          fi
