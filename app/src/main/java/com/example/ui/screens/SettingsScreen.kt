@@ -453,7 +453,7 @@ fun SettingsScreen(
                                             val decoded = onDecodeUpiId()
                                             val amount = rawTipAmount.toDoubleOrNull()?.takeIf { it >= 1.0 }
                                             val launched = onSlideToPay(decoded, amount)
-                                            if (!launched) {
+                                            if (!launched && decoded.contains('@') && decoded != "[PASTE_YOUR_UPI_ID_HERE]") {
                                                 noUpiAppDialogUpi = decoded
                                             }
                                             payResetCounter++

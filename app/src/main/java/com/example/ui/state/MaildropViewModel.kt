@@ -324,7 +324,8 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
     fun openUpiAppChooser(upiId: String, amountInr: Double?, forceChooser: Boolean = false): Boolean {
         val cleanUpi = upiId.trim()
         if (cleanUpi.isBlank() || cleanUpi == "[PASTE_YOUR_UPI_ID_HERE]") {
-            _toastEvents.tryEmit("Set DEVELOPER_UPI_ID_B64 in Secrets for your real UPI ID")
+            _toastEvents.tryEmit("Developer UPI ID is not configured yet")
+            return false
         }
         val upiUri = Uri.Builder()
             .scheme("upi")

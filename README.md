@@ -53,19 +53,6 @@ The compiled APK will be generated at:
 
 ---
 
-## Optional: Configuring Developer UPI Support Tip
-
-Maildrop includes a **Support Developer** panel in Settings using Android's system UPI app chooser (`upi://pay`). To configure your own UPI ID safely without hardcoding plaintext in source code:
-
-1. Base64-encode your UPI ID (for example: `printf '%s' 'yourname@bank' | base64`).
-2. For local builds, copy `.env.example` to `.env` (already gitignored) and set:
-   ```env
-   DEVELOPER_UPI_ID_B64=your_base64_encoded_upi_id
-   ```
-3. For GitHub Actions builds, add `DEVELOPER_UPI_ID_B64` in your repository under **Settings → Secrets and variables → Actions**.
-
----
-
 ## License
 
 Open-source Android privacy utility. Built with free public disposable mail APIs.
