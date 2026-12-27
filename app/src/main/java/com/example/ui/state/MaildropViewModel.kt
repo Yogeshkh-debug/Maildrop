@@ -24,6 +24,7 @@ import com.example.domain.GmailAliasGenerator
 import android.util.Base64
 import com.example.notifications.InboxSyncWorker
 import com.example.notifications.NotificationHelper
+import com.example.ui.components.island.IslandAlertEvent
 import com.example.ui.theme.ThemePreference
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -142,6 +143,9 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
     private val _isCheckingUpdates = MutableStateFlow(false)
     val isCheckingUpdates: StateFlow<Boolean> = _isCheckingUpdates.asStateFlow()
 
+    private val _islandAlert = MutableStateFlow<IslandAlertEvent?>(null)
+    val islandAlert: StateFlow<IslandAlertEvent?> = _islandAlert.asStateFlow()
+
     private val _toastEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val toastEvents: SharedFlow<String> = _toastEvents.asSharedFlow()
 
@@ -234,6 +238,11 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
             ).onSuccess { account ->
                 _isOffline.value = false
                 _lastSyncMillis.value = System.currentTimeMillis()
+                _islandAlert.value = IslandAlertEvent(
+                    id = System.nanoTime(),
+                    title = "Inbox Ready",
+                    subtitle = account.address
+                )
                 _toastEvents.emit("Created ${account.address}")
                 onCreated?.invoke(account)
             }.onFailure { err ->
@@ -261,6 +270,12 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
                         } else {
                             "${result.newMessages.size} new emails arrived"
                         }
+                        _islandAlert.value = IslandAlertEvent(
+                            id = System.nanoTime(),
+                            title = newest.senderName.ifBlank { "New Mail" },
+                            subtitle = newest.subject,
+                            otpCode = newest.extractedOtp
+                        )
                         _toastEvents.emit(msg)
                         if (preferences.value.backgroundAlertsEnabled && !silent) {
                             NotificationHelper.showNewEmailNotification(app, newest, account.address)
@@ -304,11 +319,20 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
     fun toggleAccountSaved(accountId: String, save: Boolean) {
         viewModelScope.launch {
             repository.setAccountSaved(accountId, save)
+            _islandAlert.value = IslandAlertEvent(
+                id = System.nanoTime(),
+                title = if (save) "Saved" else "Unsaved",
+                subtitle = if (save) "Bookmarked for later" else "Removed from Saved"
+            )
             _toastEvents.emit(
                 if (save) "Saved temp mail for later access"
                 else "Removed from Saved list"
             )
         }
+    }
+
+    fun dismissIslandAlert() {
+        _islandAlert.value = null
     }
 
     /**
@@ -440,6 +464,12 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
     fun burnInbox(accountId: String) {
         viewModelScope.launch {
             repository.deleteAccount(accountId)
+            _islandAlert.value = IslandAlertEvent(
+                id = System.nanoTime(),
+                title = "Inbox Burned",
+                subtitle = "Temporary address destroyed",
+                isWarning = true
+            )
             _toastEvents.emit("Inbox burned & destroyed")
         }
     }
@@ -469,6 +499,11 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
     fun copyToClipboard(text: String, label: String = "Maildrop") {
         val clipboard = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+        _islandAlert.value = IslandAlertEvent(
+            id = System.nanoTime(),
+            title = "Copied",
+            subtitle = label
+        )
         _toastEvents.tryEmit("Copied $text")
     }
 
@@ -482,6 +517,12 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
             }
         }
         clipboard.setPrimaryClip(clip)
+        _islandAlert.value = IslandAlertEvent(
+            id = System.nanoTime(),
+            title = "Code Copied",
+            subtitle = "Clipboard protected",
+            otpCode = code
+        )
         _toastEvents.tryEmit("Verification code copied")
     }
 

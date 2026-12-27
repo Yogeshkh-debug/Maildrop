@@ -88,6 +88,7 @@ import com.example.ui.components.CreateTempMailSheet
 import com.example.ui.components.QrCodeBottomSheet
 import com.example.ui.components.TubelightNavBar
 import com.example.ui.components.TubelightTab
+import com.example.ui.components.island.DynamicIslandOverlay
 import com.example.ui.screens.AliasesScreen
 import com.example.ui.screens.InboxScreen
 import com.example.ui.screens.MessageReaderScreen
@@ -203,6 +204,7 @@ private fun MaildropRoot(
     val openSupportPageTrigger by viewModel.openSupportPageTrigger.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
     val isCheckingUpdates by viewModel.isCheckingUpdates.collectAsStateWithLifecycle()
+    val islandAlert by viewModel.islandAlert.collectAsStateWithLifecycle()
 
     var hasPromptedNotif by remember { mutableStateOf(false) }
     var showCreateSheet by remember { mutableStateOf(false) }
@@ -347,7 +349,12 @@ private fun MaildropRoot(
                     )
                 }
 
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(top = if (!isReaderRoute) 44.dp else 0.dp)
+                ) {
                     NavHost(
                         navController = navController,
                         startDestination = ROUTE_INBOX
@@ -471,6 +478,26 @@ private fun MaildropRoot(
                     }
                 }
             }
+        }
+
+        if (!isReaderRoute) {
+            DynamicIslandOverlay(
+                activeAccount = activeAccount,
+                latestMessage = activeMessages.firstOrNull(),
+                unreadCount = activeUnreadCount,
+                isCreatingAccount = isCreatingAccount,
+                isRefreshing = isRefreshing,
+                isOffline = isOffline,
+                availableUpdate = availableUpdate,
+                alertEvent = islandAlert,
+                onDismissAlert = { viewModel.dismissIslandAlert() },
+                onCreateAddress = { showCreateSheet = true },
+                onCopyAddress = { viewModel.copyToClipboard(it, "Email address") },
+                onCopyOtp = { viewModel.copyOtp(it) },
+                onRefresh = { viewModel.syncActiveInbox(silent = false) },
+                onOpenUpdate = { viewModel.openUpdateDownload(it) },
+                modifier = Modifier.padding(start = if (useRail) 80.dp else 0.dp)
+            )
         }
     }
 
