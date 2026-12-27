@@ -1,0 +1,6 @@
+{
+  "name": "Maildrop",
+  "description": "Privacy-first temporary email inboxes, Gmail alias generator, auto-polling alerts, offline caching, and clean Cupertino light/dark design.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

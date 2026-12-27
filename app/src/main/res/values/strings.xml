@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Maildrop</string>
+    <string name="nav_inbox">Inbox</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_aliases">Aliases</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_copied">Copied to clipboard</string>
+    <string name="action_qr">QR Code</string>
+    <string name="action_new_address">New Address</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_share">Share</string>
+    <string name="empty_inbox_title">Your inbox is calm</string>
+    <string name="empty_inbox_subtitle">Use your temporary address for sign-ups. New emails appear automatically here.</string>
+    <string name="no_account_title">Ready for private sign-ups</string>
+    <string name="no_account_subtitle">Create a real disposable email inbox in one tap to keep spam out of your personal mail.</string>
+    <string name="notification_channel_name">Incoming Mail Alerts</string>
+    <string name="notification_channel_desc">Alerts when new sign-up or verification emails arrive in your Maildrop inbox.</string>
+    <string name="offline_banner">Offline mode — showing cached messages</string>
+    <string name="tracker_shield_active">Tracker Shield blocked scripts &amp; remote images</string>
+    <string name="gmail_notice">Uses your own Gmail with +tags or dots. Google prohibits auto-creating standalone @gmail.com accounts.</string>
+</resources>
