@@ -308,10 +308,11 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
         if (raw.contains('@') && !raw.contains('\n')) {
             return raw.replace(" ", "")
         }
+        val compact = raw.filterNot { it.isWhitespace() }
         val decoded = runCatching {
-            String(Base64.decode(raw, Base64.DEFAULT), Charsets.UTF_8).trim()
+            String(Base64.decode(compact, Base64.DEFAULT), Charsets.UTF_8).trim().trim('"', '\'')
         }.getOrNull() ?: runCatching {
-            String(Base64.decode(raw, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8).trim()
+            String(Base64.decode(compact, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8).trim().trim('"', '\'')
         }.getOrNull()
         return if (!decoded.isNullOrBlank()) decoded else "[PASTE_YOUR_UPI_ID_HERE]"
     }

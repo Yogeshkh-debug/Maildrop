@@ -57,9 +57,12 @@ jobs:
       - name: Inject Secrets into .env
         env:
           DEVELOPER_UPI_ID_B64: ${{ secrets.DEVELOPER_UPI_ID_B64 }}
+          DEVELOPER_UPI_ID: ${{ secrets.DEVELOPER_UPI_ID }}
         run: |
-          if [ -n "$DEVELOPER_UPI_ID_B64" ]; then
-            printf "DEVELOPER_UPI_ID_B64=%s\n" "$DEVELOPER_UPI_ID_B64" > .env
+          UPI_VAL="${DEVELOPER_UPI_ID_B64:-$DEVELOPER_UPI_ID}"
+          UPI_VAL="$(printf '%s' "$UPI_VAL" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          if [ -n "$UPI_VAL" ]; then
+            printf "DEVELOPER_UPI_ID_B64=%s\n" "$UPI_VAL" > .env
           fi
 
       - name: Build Debug APK
