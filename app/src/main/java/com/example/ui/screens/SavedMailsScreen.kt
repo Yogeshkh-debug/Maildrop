@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -48,9 +49,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.local.TempAccountEntity
 import com.example.domain.TimeUtils
 import com.example.ui.components.CupertinoCard
@@ -58,6 +61,7 @@ import com.example.ui.components.CupertinoSectionHeader
 import com.example.ui.components.rememberAppleSpacing
 import com.example.ui.components.kokonut.SaveButton
 import com.example.ui.components.kokonut.StackedEmptyState
+import com.example.ui.components.reui.ReuiButton
 import com.example.ui.theme.MaildropThemeExtras
 import com.example.ui.theme.MonoAddressStyle
 import com.example.ui.theme.MonoBadgeStyle
@@ -199,6 +203,16 @@ fun SavedMailsScreen(
                     )
                 }
             } else {
+                item(key = "create_new_email_cta") {
+                    ReuiButton(
+                        text = stringResource(R.string.action_create_new_email),
+                        onClick = onCreateAddress,
+                        leadingIcon = Icons.Rounded.Add,
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "saved_create_new_email_button"
+                    )
+                }
+
                 item(key = "list_header") {
                     CupertinoSectionHeader(
                         title = "${selectedFilter.label} (${filteredAccounts.size})"

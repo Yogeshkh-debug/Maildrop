@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteForever
@@ -61,6 +60,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +78,7 @@ import com.example.ui.components.ShimmerMessageSkeleton
 import com.example.ui.components.rememberAppleSpacing
 import com.example.ui.components.kokonut.SaveButton
 import com.example.ui.components.kokonut.StackedEmptyState
+import com.example.ui.components.reui.ReuiButton
 import com.example.ui.theme.MaildropThemeExtras
 import com.example.ui.theme.MonoAddressStyle
 import com.example.ui.theme.MonoBadgeStyle
@@ -433,44 +434,27 @@ private fun ActiveAddressCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Button(
+                FilledTonalButton(
                     onClick = onCopy,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
-                        .weight(1.2f)
+                        .weight(1f)
                         .height(48.dp)
                         .testTag("copy_address_button")
                 ) {
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Copy", style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                }
-
-                FilledTonalButton(
-                    onClick = onNewAddress,
-                    enabled = !isCreatingNew,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("new_address_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp)
-                ) {
-                    if (isCreatingNew) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Icon(Icons.Rounded.Autorenew, contentDescription = null, modifier = Modifier.size(17.dp))
-                    }
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text("New", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(
+                        text = stringResource(R.string.action_copy_address),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1
+                    )
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(0.7.dp, MaildropThemeExtras.colors.hairline)
                 ) {
                     IconButton(
                         onClick = onShowQr,
@@ -484,6 +468,19 @@ private fun ActiveAddressCard(
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            ReuiButton(
+                text = stringResource(R.string.action_create_new_email),
+                onClick = onNewAddress,
+                leadingIcon = Icons.Rounded.Add,
+                enabled = !isCreatingNew,
+                isLoading = isCreatingNew,
+                loadingText = stringResource(R.string.action_creating_new_email),
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "new_address_button"
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
