@@ -10,9 +10,16 @@ object HtmlSanitizer {
 
     private val scriptRegex = Regex("""(?is)<script[^>]*>.*?</script>|<script[^>]*/>""")
     private val iframeRegex = Regex("""(?is)<iframe[^>]*>.*?</iframe>|<iframe[^>]*/>""")
-    private val objectEmbedRegex = Regex("""(?is)<(object|embed|applet|meta)[^>]*>.*?</\1>|<(object|embed|applet|meta)[^>]*>""")
+    private val objectEmbedRegex = Regex(
+        """(?is)<(object|embed|applet|meta|svg|math|form|base)[^>]*>.*?</\1>|<(object|embed|applet|meta|svg|math|form|input|button|textarea|select|base|link)[^>]*>"""
+    )
+    private val styleBlockRegex = Regex("""(?is)<style[^>]*>.*?</style>""")
+    private val styleDangerousCssRegex = Regex("""(?i)(@import|expression\s*\(|url\(\s*['"]?\s*(?:javascript:|vbscript:|data:|file:|https?://)[^)]*\))""")
     private val eventHandlerRegex = Regex("""(?i)\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)""")
-    private val jsUrlRegex = Regex("""(?i)(href|src)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')""")
+    private val srcdocAttrRegex = Regex("""(?i)\s+srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)""")
+    private val dangerousUrlRegex = Regex(
+        """(?i)\b(href|src|action|formaction|xlink:href)\s*=\s*(?:"\s*(?:javascript|vbscript|file|intent|data\s*:\s*text/html):[^"]*"|'\s*(?:javascript|vbscript|file|intent|data\s*:\s*text/html):[^']*'|(?!(?:"|'))(?:javascript|vbscript|file|intent):[^\s>]+)"""
+    )
     private val trackingPixelRegex = Regex(
         """(?is)<img[^>]*(?:width\s*=\s*["']?1["']?|height\s*=\s*["']?1["']?|display\s*:\s*none|visibility\s*:\s*hidden)[^>]*>"""
     )
@@ -29,12 +36,26 @@ object HtmlSanitizer {
         val remoteImgCount = remoteImgSrcRegex.findAll(rawHtml).count() +
             trackingPixelRegex.findAll(rawHtml).count()
 
-        // Always strip executable scripts, iframes, objects, meta tags, inline handlers, and javascript: links
+        // Always strip executable scripts, iframes, SVGs/forms/links, inline handlers, srcdoc, and dangerous URI schemes
         working = scriptRegex.replace(working) { blockedCount++; "" }
         working = iframeRegex.replace(working) { blockedCount++; "" }
         working = objectEmbedRegex.replace(working) { blockedCount++; "" }
         working = eventHandlerRegex.replace(working) { blockedCount++; "" }
-        working = jsUrlRegex.replace(working) { blockedCount++; "href=\"#\"" }
+        working = srcdocAttrRegex.replace(working) { blockedCount++; "" }
+        working = dangerousUrlRegex.replace(working) { match ->
+            blockedCount++
+            val attr = match.groupValues.getOrNull(1)?.lowercase()?.takeIf { it == "href" || it == "src" } ?: "href"
+            "$attr=\"#\""
+        }
+        working = styleBlockRegex.replace(working) { match ->
+            val block = match.value
+            if (styleDangerousCssRegex.containsMatchIn(block)) {
+                blockedCount++
+                styleDangerousCssRegex.replace(block, "none")
+            } else {
+                block
+            }
+        }
 
         // Always strip 1x1 hidden tracking pixels even when user chooses to load visible images
         working = trackingPixelRegex.replace(working) { blockedCount++; "" }
@@ -48,7 +69,7 @@ object HtmlSanitizer {
             working = cssRemoteUrlRegex.replace(working) { blockedCount++; "none" }
         }
 
-        val cspImgDirective = if (blockRemoteImages) "data:" else "data: https:"
+        val cspImgDirective = if (blockRemoteImages) "'none'" else "https: data:"
         val bg = if (isDarkMode) "#1C1C1E" else "#FFFFFF"
         val fg = if (isDarkMode) "#F2F2F7" else "#1C1C1E"
         val link = if (isDarkMode) "#0A84FF" else "#007AFF"
@@ -58,7 +79,7 @@ object HtmlSanitizer {
             <!DOCTYPE html>
             <html>
             <head>
-              <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src $cspImgDirective;" />
+              <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src $cspImgDirective; form-action 'none'; base-uri 'none';" />
               <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0" />
               <style>
                 * { box-sizing: border-box; max-width: 100% !important; }

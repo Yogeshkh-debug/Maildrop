@@ -54,7 +54,10 @@ object NetworkModule {
                     .header("User-Agent", "MaildropAndroid/1.0")
 
                 val key = TempMailConfigHolder.customApiKey.trim()
-                if (key.isNotEmpty()) {
+                if (key.isNotEmpty() && overrideUrl != null &&
+                    overrideUrl.scheme == "https" &&
+                    !overrideUrl.host.equals("api.mail.tm", ignoreCase = true)
+                ) {
                     builder.header("X-API-Key", key)
                 }
 
@@ -176,5 +179,30 @@ object NetworkModule {
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
             .create(GuerrillaMailApi::class.java)
+    }
+
+    fun createGitHubReleaseApi(): GitHubReleaseApi {
+        val client = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                val req = chain.request().newBuilder()
+                    .header("User-Agent", "MaildropAndroid/1.0")
+                    .header("Accept", "application/vnd.github+json")
+                    .build()
+                chain.proceed(req)
+            }
+            .build()
+
+        val moshi = Moshi.Builder()
+            .addLast(KotlinJsonAdapterFactory())
+            .build()
+
+        return Retrofit.Builder()
+            .baseUrl("https://api.github.com/")
+            .client(client)
+            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .build()
+            .create(GitHubReleaseApi::class.java)
     }
 }

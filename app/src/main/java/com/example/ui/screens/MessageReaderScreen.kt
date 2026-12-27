@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.annotation.SuppressLint
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -410,7 +411,16 @@ private fun SandboxedHtmlView(
                     javaScriptEnabled = false
                     allowFileAccess = false
                     allowContentAccess = false
+                    @Suppress("DEPRECATION")
+                    allowFileAccessFromFileURLs = false
+                    @Suppress("DEPRECATION")
+                    allowUniversalAccessFromFileURLs = false
                     domStorageEnabled = false
+                    databaseEnabled = false
+                    setGeolocationEnabled(false)
+                    setSupportMultipleWindows(false)
+                    @Suppress("DEPRECATION")
+                    saveFormData = false
                     mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                     blockNetworkLoads = blockNetwork
                     loadWithOverviewMode = true
@@ -424,6 +434,17 @@ private fun SandboxedHtmlView(
                         // Block silent redirects inside untrusted sign-up emails
                         return true
                     }
+
+                    override fun shouldInterceptRequest(
+                        view: WebView?,
+                        request: WebResourceRequest?
+                    ): WebResourceResponse? {
+                        val scheme = request?.url?.scheme?.lowercase()
+                        if (blockNetwork || (scheme != "https" && scheme != "data")) {
+                            return WebResourceResponse("text/plain", "utf-8", null)
+                        }
+                        return super.shouldInterceptRequest(view, request)
+                    }
                 }
                 isVerticalScrollBarEnabled = false
             }
@@ -431,6 +452,23 @@ private fun SandboxedHtmlView(
         update = { webView ->
             webView.setBackgroundColor(backgroundColorArgb)
             webView.settings.blockNetworkLoads = blockNetwork
+            webView.webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: WebResourceRequest?
+                ): Boolean = true
+
+                override fun shouldInterceptRequest(
+                    view: WebView?,
+                    request: WebResourceRequest?
+                ): WebResourceResponse? {
+                    val scheme = request?.url?.scheme?.lowercase()
+                    if (blockNetwork || (scheme != "https" && scheme != "data")) {
+                        return WebResourceResponse("text/plain", "utf-8", null)
+                    }
+                    return super.shouldInterceptRequest(view, request)
+                }
+            }
             webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
         }
     )

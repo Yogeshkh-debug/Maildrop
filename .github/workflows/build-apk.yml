@@ -68,28 +68,40 @@ jobs:
       - name: Build Debug APK
         run: |
           chmod +x gradlew || true
+          export CI_BUILD_EPOCH="$(date -u +%s)"
           ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Prepare Release APK file
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Maildrop-v1.0.apk
+          VERSION_NAME="$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/' || true)"
+          VERSION_NAME="${VERSION_NAME:-1.0}"
+          echo "APP_VERSION=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "APK_FILE=Maildrop-v${VERSION_NAME}.apk" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/debug/app-debug.apk "Maildrop-v${VERSION_NAME}.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Maildrop-debug-apk
-          path: Maildrop-v1.0.apk
+          path: ${{ env.APK_FILE }}
 
       - name: Publish GitHub Release APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.0 >/dev/null 2>&1; then
-            gh release upload v1.0 Maildrop-v1.0.apk --clobber
-          else
-            gh release create v1.0 Maildrop-v1.0.apk \
+          TAG="v${APP_VERSION}"
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          NOTES="Automated Android APK build for Maildrop ${TAG} (build ${SHORT_SHA})."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" \
               --target "${{ github.sha }}" \
-              --title "Maildrop v1.0" \
-              --notes "Automated Android APK build for Maildrop." \
+              --title "Maildrop ${TAG}" \
+              --notes "$NOTES"
+            gh release upload "$TAG" "$APK_FILE" --clobber
+          else
+            gh release create "$TAG" "$APK_FILE" \
+              --target "${{ github.sha }}" \
+              --title "Maildrop ${TAG}" \
+              --notes "$NOTES" \
               --latest
           fi

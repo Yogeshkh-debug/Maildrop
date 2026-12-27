@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.VolunteerActivism
@@ -57,7 +58,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.data.local.AppPreferences
+import com.example.domain.AppUpdateInfo
 import com.example.notifications.NotificationHelper
 import com.example.ui.components.CupertinoCard
 import com.example.ui.components.CupertinoIconBadge
@@ -71,6 +74,7 @@ import com.example.ui.components.kokonut.StackPanel
 import com.example.ui.components.kokonut.TipOption
 import com.example.ui.components.kokonut.TipSelector
 import com.example.ui.components.rememberAppleSpacing
+import com.example.ui.components.reui.ReuiButton
 import com.example.ui.theme.MaildropThemeExtras
 import com.example.ui.theme.ThemePreference
 
@@ -103,6 +107,10 @@ fun SettingsScreen(
     onCopyUpiId: (String) -> Unit,
     onSlideToPay: (decodedUpi: String, amountInr: Double?) -> Boolean,
     openSupportPageTrigger: Int = 0,
+    availableUpdate: AppUpdateInfo? = null,
+    isCheckingUpdates: Boolean = false,
+    onCheckUpdates: () -> Unit = {},
+    onOpenUpdate: (AppUpdateInfo) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -207,7 +215,7 @@ fun SettingsScreen(
                         StackNavRow(
                             icon = Icons.Rounded.VerifiedUser,
                             title = "About Maildrop",
-                            value = "v1.0",
+                            value = if (availableUpdate != null) "Update ready" else "v${BuildConfig.VERSION_NAME}",
                             onClick = { activePanel = SettingsPanel.ABOUT },
                             testTag = "settings_row_about"
                         )
@@ -548,7 +556,7 @@ fun SettingsScreen(
                                         color = MaterialTheme.colorScheme.surfaceVariant
                                     ) {
                                         Text(
-                                            text = "v1.0 • Zero Trackers • Local-First",
+                                            text = "v${BuildConfig.VERSION_NAME} • Zero Trackers • Local-First",
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                             color = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -564,6 +572,66 @@ fun SettingsScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaildropThemeExtras.colors.mutedText
                                     )
+                                }
+                            }
+                        }
+
+                        item(key = "updates_card") {
+                            CupertinoCard {
+                                Column(
+                                    modifier = Modifier.padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        CupertinoIconBadge(
+                                            icon = Icons.Rounded.SystemUpdate,
+                                            tint = if (availableUpdate != null) MaterialTheme.colorScheme.background
+                                            else MaterialTheme.colorScheme.primary,
+                                            containerColor = if (availableUpdate != null) MaterialTheme.colorScheme.onBackground
+                                            else MaterialTheme.colorScheme.primaryContainer
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = if (availableUpdate != null) {
+                                                    "Update Available (${availableUpdate.versionLabel})"
+                                                } else {
+                                                    "App Updates"
+                                                },
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = availableUpdate?.releaseNotes
+                                                    ?: "Checks GitHub Releases for newer builds.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaildropThemeExtras.colors.mutedText,
+                                                maxLines = 3
+                                            )
+                                        }
+                                    }
+
+                                    if (availableUpdate != null) {
+                                        ReuiButton(
+                                            text = "Update Now",
+                                            onClick = { onOpenUpdate(availableUpdate) },
+                                            leadingIcon = Icons.Rounded.SystemUpdate,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            testTag = "settings_update_now_button"
+                                        )
+                                    } else {
+                                        ReuiButton(
+                                            text = "Check for Updates",
+                                            onClick = onCheckUpdates,
+                                            leadingIcon = Icons.Rounded.SystemUpdate,
+                                            isLoading = isCheckingUpdates,
+                                            loadingText = "Checking…",
+                                            modifier = Modifier.fillMaxWidth(),
+                                            testTag = "settings_check_updates_button"
+                                        )
+                                    }
                                 }
                             }
                         }

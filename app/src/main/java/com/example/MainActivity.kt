@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -200,6 +201,8 @@ private fun MaildropRoot(
     val qrAddress by viewModel.qrAddress.collectAsStateWithLifecycle()
     val prefsLoaded by viewModel.preferencesLoaded.collectAsStateWithLifecycle()
     val openSupportPageTrigger by viewModel.openSupportPageTrigger.collectAsStateWithLifecycle()
+    val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
+    val isCheckingUpdates by viewModel.isCheckingUpdates.collectAsStateWithLifecycle()
 
     var hasPromptedNotif by remember { mutableStateOf(false) }
     var showCreateSheet by remember { mutableStateOf(false) }
@@ -379,7 +382,9 @@ private fun MaildropRoot(
                                         restoreState = true
                                     }
                                 },
-                                onDismissStatus = { viewModel.dismissStatusMessage() }
+                                onDismissStatus = { viewModel.dismissStatusMessage() },
+                                availableUpdate = availableUpdate,
+                                onOpenUpdate = { viewModel.openUpdateDownload(it) }
                             )
                         }
 
@@ -435,7 +440,11 @@ private fun MaildropRoot(
                                 onDecodeUpiId = { viewModel.decodeUpiIdOnDonate() },
                                 onCopyUpiId = { upi -> viewModel.copyUpiId(upi) },
                                 onSlideToPay = { upi, amount -> viewModel.openUpiAppChooser(upi, amount) },
-                                openSupportPageTrigger = openSupportPageTrigger
+                                openSupportPageTrigger = openSupportPageTrigger,
+                                availableUpdate = availableUpdate,
+                                isCheckingUpdates = isCheckingUpdates,
+                                onCheckUpdates = { viewModel.checkForAppUpdate(manual = true) },
+                                onOpenUpdate = { viewModel.openUpdateDownload(it) }
                             )
                         }
 
@@ -584,6 +593,76 @@ private fun MaildropRoot(
                         .testTag("support_popup_dismiss")
                 ) {
                     Text("Maybe Later")
+                }
+            }
+        )
+    }
+
+    val pendingUpdate = availableUpdate
+    if (pendingUpdate != null &&
+        prefsLoaded &&
+        !showSupportPopup &&
+        prefs.dismissedUpdateKey != pendingUpdate.updateKey
+    ) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissUpdatePrompt(pendingUpdate.updateKey) },
+            icon = {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.background,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            },
+            title = {
+                Text(
+                    text = "Update Available (${pendingUpdate.versionLabel})",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    textAlign = TextAlign.Center
+                )
+            },
+            text = {
+                Text(
+                    text = pendingUpdate.releaseNotes,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaildropThemeExtras.colors.mutedText,
+                    textAlign = TextAlign.Center
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.dismissUpdatePrompt(pendingUpdate.updateKey)
+                        viewModel.openUpdateDownload(pendingUpdate)
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.onBackground,
+                        contentColor = MaterialTheme.colorScheme.background
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("update_popup_update_now")
+                ) {
+                    Text("Update Now")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { viewModel.dismissUpdatePrompt(pendingUpdate.updateKey) },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("update_popup_later")
+                ) {
+                    Text("Later")
                 }
             }
         )

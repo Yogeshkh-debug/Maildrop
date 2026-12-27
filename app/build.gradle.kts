@@ -19,6 +19,14 @@ android {
     versionCode = 1
     versionName = "1.0"
 
+    val ciCommitSha = (System.getenv("GITHUB_SHA") ?: "")
+      .trim()
+      .take(7)
+      .replace("\"", "")
+    val ciBuildEpoch = System.getenv("CI_BUILD_EPOCH")?.toLongOrNull() ?: 0L
+    buildConfigField("String", "BUILD_COMMIT_SHA", "\"$ciCommitSha\"")
+    buildConfigField("long", "BUILD_EPOCH_SEC", "${ciBuildEpoch}L")
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
@@ -122,7 +130,7 @@ dependencies {
   // implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
-  implementation(libs.logging.interceptor)
+  // implementation(libs.logging.interceptor)
   implementation(libs.moshi.kotlin)
   implementation(libs.okhttp)
   // implementation(libs.play.services.location)

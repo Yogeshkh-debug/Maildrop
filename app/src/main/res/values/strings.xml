@@ -20,6 +20,12 @@
     <string name="no_account_subtitle">Create a real disposable email inbox in one tap to keep spam out of your personal mail.</string>
     <string name="notification_channel_name">Incoming Mail Alerts</string>
     <string name="notification_channel_desc">Alerts when new sign-up or verification emails arrive in your Maildrop inbox.</string>
+    <string name="notification_updates_channel_name">App Updates</string>
+    <string name="notification_updates_channel_desc">Notifies you when a new version of Maildrop is released.</string>
+    <string name="update_available_title">Update Available</string>
+    <string name="update_now_button">Update Now</string>
+    <string name="update_later_button">Later</string>
+    <string name="check_for_updates">Check for Updates</string>
     <string name="offline_banner">Offline mode — showing cached messages</string>
     <string name="tracker_shield_active">Tracker Shield blocked scripts &amp; remote images</string>
     <string name="gmail_notice">Uses your own Gmail with +tags or dots. Google prohibits auto-creating standalone @gmail.com accounts.</string>

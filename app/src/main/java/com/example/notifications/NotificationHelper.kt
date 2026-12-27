@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -14,11 +15,15 @@ import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.data.local.EmailMessageEntity
+import com.example.domain.AppUpdateInfo
 
 object NotificationHelper {
     const val CHANNEL_ID = "maildrop_incoming_mail"
+    const val CHANNEL_UPDATES_ID = "maildrop_app_updates"
     const val EXTRA_MESSAGE_ID = "extra_message_id"
     const val EXTRA_OTP_CODE = "extra_otp_code"
+    private const val UPDATE_NOTIFICATION_ID = 9001
+    private const val ALLOWED_RELEASE_PREFIX = "https://github.com/Yogeshkh-debug/Maildrop/"
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -98,6 +103,52 @@ object NotificationHelper {
 
         runCatching {
             NotificationManagerCompat.from(context).notify(message.id.hashCode(), builder.build())
+        }
+    }
+
+    fun ensureUpdatesChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channel = NotificationChannel(
+                CHANNEL_UPDATES_ID,
+                context.getString(R.string.notification_updates_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = context.getString(R.string.notification_updates_channel_desc)
+            }
+            manager.createNotificationChannel(channel)
+        }
+    }
+
+    fun showUpdateAvailableNotification(context: Context, update: AppUpdateInfo) {
+        if (!hasNotificationPermission(context)) return
+        val safeUrl = update.releaseUrl.trim()
+        if (!safeUrl.startsWith(ALLOWED_RELEASE_PREFIX, ignoreCase = true)) return
+
+        ensureUpdatesChannel(context)
+
+        val openReleaseIntent = Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            UPDATE_NOTIFICATION_ID,
+            openReleaseIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES_ID)
+            .setSmallIcon(R.drawable.ic_stat_maildrop)
+            .setContentTitle("Maildrop Update Ready (${update.versionLabel})")
+            .setContentText("Tap to download the latest APK release.")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(update.releaseNotes))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        runCatching {
+            NotificationManagerCompat.from(context).notify(UPDATE_NOTIFICATION_ID, notification)
         }
     }
 }

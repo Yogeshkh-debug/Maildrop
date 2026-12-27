@@ -26,8 +26,6 @@ class InboxSyncWorker(
         val accounts = app.container.mailRepository.getAllAccounts()
             .filter { it.expiresAt == null || it.expiresAt > now }
 
-        if (accounts.isEmpty()) return Result.success()
-
         var encounteredError = false
         for (account in accounts) {
             when (val result = app.container.mailRepository.syncAccount(account)) {
@@ -45,6 +43,15 @@ class InboxSyncWorker(
                 }
             }
         }
+
+        app.container.appUpdateRepository.checkForUpdate()
+            .onSuccess { update ->
+                if (update != null && prefs.notifiedUpdateKey != update.updateKey) {
+                    NotificationHelper.showUpdateAvailableNotification(applicationContext, update)
+                    app.container.preferencesRepository.setNotifiedUpdateKey(update.updateKey)
+                }
+            }
+
         return if (encounteredError) Result.retry() else Result.success()
     }
 

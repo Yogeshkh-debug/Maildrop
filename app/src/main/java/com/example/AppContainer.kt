@@ -5,6 +5,7 @@ import com.example.data.MailRepository
 import com.example.data.local.MaildropDatabase
 import com.example.data.local.PreferencesRepository
 import com.example.data.remote.NetworkModule
+import com.example.domain.AppUpdateRepository
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -15,6 +16,8 @@ class AppContainer(context: Context) {
     private val meowMailApi = NetworkModule.createMeowMailApi()
     private val tempMailIoApi = NetworkModule.createTempMailIoApi()
     private val guerrillaMailApi = NetworkModule.createGuerrillaMailApi()
+    private val gitHubReleaseApi = NetworkModule.createGitHubReleaseApi()
+    val appUpdateRepository: AppUpdateRepository = AppUpdateRepository(gitHubReleaseApi)
     val mailRepository: MailRepository = MailRepository(
         api = mailTmApi,
         mailGwApi = mailGwApi,

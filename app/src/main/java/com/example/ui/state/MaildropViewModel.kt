@@ -2,10 +2,13 @@ package com.example.ui.state
 
 import android.app.Application
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.PersistableBundle
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
@@ -16,6 +19,7 @@ import com.example.data.local.EmailMessageEntity
 import com.example.data.local.GmailAliasEntity
 import com.example.data.local.TempAccountEntity
 import com.example.data.remote.TempMailConfigHolder
+import com.example.domain.AppUpdateInfo
 import com.example.domain.GmailAliasGenerator
 import android.util.Base64
 import com.example.notifications.InboxSyncWorker
@@ -44,6 +48,7 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
     private val app = application as MaildropApp
     private val repository = app.container.mailRepository
     private val preferencesRepo = app.container.preferencesRepository
+    private val updateRepo = app.container.appUpdateRepository
 
     val preferences: StateFlow<AppPreferences> = preferencesRepo.preferencesFlow
         .stateIn(
@@ -131,6 +136,12 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
     private val _openSupportPageTrigger = MutableStateFlow(0)
     val openSupportPageTrigger: StateFlow<Int> = _openSupportPageTrigger.asStateFlow()
 
+    private val _availableUpdate = MutableStateFlow<AppUpdateInfo?>(null)
+    val availableUpdate: StateFlow<AppUpdateInfo?> = _availableUpdate.asStateFlow()
+
+    private val _isCheckingUpdates = MutableStateFlow(false)
+    val isCheckingUpdates: StateFlow<Boolean> = _isCheckingUpdates.asStateFlow()
+
     private val _toastEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val toastEvents: SharedFlow<String> = _toastEvents.asSharedFlow()
 
@@ -144,6 +155,7 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
                 if (!_preferencesLoaded.value) {
                     _preferencesLoaded.value = true
                     loadDomains()
+                    checkForAppUpdate(manual = false)
                 }
             }
         }
@@ -330,9 +342,58 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun checkForAppUpdate(manual: Boolean = false) {
+        if (_isCheckingUpdates.value) return
+        viewModelScope.launch {
+            _isCheckingUpdates.value = true
+            updateRepo.checkForUpdate()
+                .onSuccess { info ->
+                    _availableUpdate.value = info
+                    if (info == null && manual) {
+                        _toastEvents.emit("You're on the latest version (v${BuildConfig.VERSION_NAME})")
+                    } else if (info != null && manual) {
+                        // Allow reopening the dialog even if previously dismissed when user manually checks
+                        preferencesRepo.setDismissedUpdateKey("")
+                    }
+                }
+                .onFailure {
+                    if (manual) {
+                        _toastEvents.emit("Could not check for updates right now")
+                    }
+                }
+            _isCheckingUpdates.value = false
+        }
+    }
+
+    fun dismissUpdatePrompt(updateKey: String) {
+        viewModelScope.launch {
+            preferencesRepo.setDismissedUpdateKey(updateKey)
+        }
+    }
+
+    fun openUpdateDownload(update: AppUpdateInfo) {
+        val candidate = update.releaseUrl.trim()
+        val isSafeGitHubUrl = candidate.startsWith("https://github.com/Yogeshkh-debug/Maildrop/", ignoreCase = true) ||
+            candidate.startsWith("https://objects.githubusercontent.com/", ignoreCase = true)
+        if (!isSafeGitHubUrl) return
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(candidate)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (runCatching { app.startActivity(intent) }.isFailure) {
+            _toastEvents.tryEmit("No browser found to open release page")
+        }
+    }
+
     fun copyUpiId(upiId: String) {
         val clipboard = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("UPI ID", upiId))
+        val clip = ClipData.newPlainText("UPI ID", upiId).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                description.extras = PersistableBundle().apply {
+                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                }
+            }
+        }
+        clipboard.setPrimaryClip(clip)
         _toastEvents.tryEmit("Copied!")
     }
 
@@ -413,8 +474,15 @@ class MaildropViewModel(application: Application) : AndroidViewModel(application
 
     fun copyOtp(code: String) {
         val clipboard = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Verification code", code))
-        _toastEvents.tryEmit("Verification code $code copied")
+        val clip = ClipData.newPlainText("Verification code", code).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                description.extras = PersistableBundle().apply {
+                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                }
+            }
+        }
+        clipboard.setPrimaryClip(clip)
+        _toastEvents.tryEmit("Verification code copied")
     }
 
     fun shareText(text: String, title: String = "Share email address") {
